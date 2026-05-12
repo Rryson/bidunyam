@@ -14,7 +14,7 @@ interface CategoryBarProps {
 
 export const CategoryBar: React.FC<CategoryBarProps> = ({ activeCategory, onSelectCategory }) => {
   return (
-    <div className="bg-white border-b-[0.5px] border-slate-200 overflow-x-auto no-scrollbar scroll-smooth">
+    <div className=" bg-white border-b-[0.5px] border-slate-200 overflow-x-auto no-scrollbar scroll-smooth">
       <div className="max-w-7xl mx-auto flex items-center h-12 md:h-14">
         <button 
           onClick={() => onSelectCategory(null)}

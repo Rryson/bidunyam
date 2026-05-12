@@ -225,6 +225,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        - GATEWAY_URL=http://gateway:8080
     container_name: trendyol_frontend
     restart: unless-stopped
     ports:

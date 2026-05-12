@@ -17,6 +17,8 @@ COPY . .
 
 # Next.js telemetry is disabled during the build
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG GATEWAY_URL=http://gateway:8080
+ENV GATEWAY_URL=${GATEWAY_URL}
 
 RUN npm run build
 
