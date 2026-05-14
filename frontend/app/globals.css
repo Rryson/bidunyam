@@ -11,20 +11,58 @@
   --color-brand-orange-hover: #D85536;
   --color-brand-navy: #1B1C57;
 
+  /* New biDünya design system */
+  --color-sage: #5B7B6A;
+  --color-sage-hover: #4A6857;
+  --color-sage-light: #EEF3EF;
+  --color-warm-white: #FAFAF8;
+  --color-warm-gray: #F5F4F1;
+  --color-warm-border: #E8E5E0;
+  --color-text-primary: #1C1C1A;
+  --color-text-secondary: #6B6B68;
+  --color-text-muted: #9B9B98;
+
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
 }
 
 @layer base {
   body {
-    background-color: #ffffff;
-    color: #0f172a;
+    background-color: #FAFAF8;
+    color: #1C1C1A;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-serif);
   }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  .bg-warm-white {
+    background-color: #FAFAF8;
+  }
+  .bg-warm-gray {
+    background-color: #F5F4F1;
+  }
+  .border-warm {
+    border-color: #E8E5E0;
+  }
+  .text-sage {
+    color: #5B7B6A;
+  }
+  .bg-sage {
+    background-color: #5B7B6A;
+  }
+  .hover\:bg-sage-hover:hover {
+    background-color: #4A6857;
   }
 }

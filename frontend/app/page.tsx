@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -7,6 +7,7 @@ import { useCartStore } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useFavoriteStore } from "@/stores/favoriteStore";
 import { useUiStore } from "@/stores/uiStore";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface Product {
   _id: string;
@@ -39,22 +40,8 @@ function normalizeProducts(data: Product[]): Product[] {
   }));
 }
 
-/* ─── Star Rating ───────────────────────────────────────────── */
-function Stars({ rating }: { rating: number }) {
-  const full = Math.round(rating);
-  return (
-    <span className="flex items-center gap-0.5">
-      {[1, 2, 3, 4, 5].map((s) => (
-        <svg key={s} className={`h-3 w-3 ${s <= full ? "text-amber-400" : "text-slate-200"}`} fill="currentColor" viewBox="0 0 20 20">
-          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
-/* ─── Product Card ──────────────────────────────────────────── */
-function ProductCard({ product, badge }: { product: Product; badge?: "hot" | "new" | "sale" }) {
+/* ─── Ürün Kartı ────────────────────────────────────────────────── */
+function ProductCard({ product }: { product: Product }) {
   const addToCart = useCartStore((s) => s.addItem);
   const token = useAuthStore((s) => s.token);
   const toggleFavoriteInStore = useFavoriteStore((s) => s.toggleFavorite);
@@ -70,135 +57,93 @@ function ProductCard({ product, badge }: { product: Product; badge?: "hot" | "ne
     setTimeout(() => setAdded(false), 1500);
   };
 
-  const toggleFavorite = async (e: React.MouseEvent) => {
+  const toggleFav = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!token) {
-      setLoginModalOpen(true);
-      return;
-    }
-
+    if (!token) { setLoginModalOpen(true); return; }
     await toggleFavoriteInStore(product._id, token);
   };
 
   const hasDiscount = product.originalPrice > product.price;
   const pct = hasDiscount ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
-  const saved = product.originalPrice - product.price;
-  const lowStock = (product.stock ?? 99) < 10;
 
   return (
-    <Link href={`/product/${product._id}`} className="group relative flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-100 transition-all duration-200 hover:border-slate-200 hover:shadow-xl hover:shadow-slate-100">
-      {/* Image */}
-      <div className="relative overflow-hidden bg-slate-50" style={{ aspectRatio: "1/1" }}>
+    <Link href={`/product/${product._id}`} className="group flex flex-col">
+      <div className="relative overflow-hidden rounded-lg bg-[#F5F4F1] aspect-square mb-3">
         {product.imageUrl
           ? <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-          : <div className="flex h-full w-full items-center justify-center text-4xl text-slate-200">📦</div>
+          : <div className="flex h-full w-full items-center justify-center text-3xl text-[#9B9B98]">📦</div>
         }
-
-        {/* Badges */}
-        <div className="absolute left-2.5 top-2.5 flex flex-col gap-1.5">
-          {pct >= 20 && <span className="rounded-lg bg-brand-orange px-2 py-0.5 text-[11px] font-bold text-white">%{pct} İNDİRİM</span>}
-          {badge === "hot" && <span className="rounded-lg bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white">🔥 ÇOK SATAN</span>}
-          {badge === "new" && <span className="rounded-lg bg-emerald-500 px-2 py-0.5 text-[11px] font-bold text-white">✦ YENİ</span>}
-          {lowStock && <span className="rounded-lg bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">⚡ Son {product.stock} adet</span>}
-        </div>
-
-        <button
-          onClick={toggleFavorite}
-          aria-label="Favoriye ekle"
-          className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-500 shadow-sm transition-colors hover:text-rose-500"
-        >
-          <svg className={`h-4 w-4 ${isFavorite ? "fill-rose-500 text-rose-500" : "fill-none"}`} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        {pct >= 10 && (
+          <span className="absolute left-2 top-2 rounded bg-[#1C1C1A] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            -%{pct}
+          </span>
+        )}
+        <button onClick={toggleFav} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#6B6B68] transition-colors hover:text-rose-500">
+          <svg className={`h-3.5 w-3.5 ${isFavorite ? "fill-rose-500 text-rose-500" : "fill-none"}`} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12.001 20.729l-.321-.294C6.4 15.6 3 12.5 3 8.7 3 5.72 5.42 3.3 8.4 3.3c1.73 0 3.39.81 4.45 2.09A6.03 6.03 0 0117.3 3.3C20.28 3.3 22.7 5.72 22.7 8.7c0 3.8-3.4 6.9-8.68 11.74l-.319.289z" />
           </svg>
         </button>
-
-        {/* Hover overlay CTA */}
         <div className="absolute inset-x-0 bottom-0 translate-y-full transition-transform duration-200 group-hover:translate-y-0">
-          <button
-            onClick={doAdd}
-            className={`w-full py-3 text-sm font-bold transition-colors ${added ? "bg-emerald-500 text-white" : "bg-slate-900 text-white hover:bg-brand-orange"}`}
-          >
+          <button onClick={doAdd} className={`w-full py-2.5 text-[12px] font-semibold transition-colors ${added ? "bg-[#5B7B6A] text-white" : "bg-[#1C1C1A] text-white hover:bg-[#5B7B6A]"}`}>
             {added ? "✓ Sepete Eklendi" : "Sepete Ekle"}
           </button>
         </div>
       </div>
-
-      {/* Info */}
-      <div className="flex flex-1 flex-col p-3.5">
-        <p className="mb-0.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">{product.brand}</p>
-        <p className="mb-2 line-clamp-2 flex-1 text-[13px] font-medium leading-snug text-slate-800">{product.name}</p>
-
-        {product.reviewCount > 0 && (
-          <div className="mb-2.5 flex items-center gap-1.5">
-            <Stars rating={product.rating} />
-            <span className="text-[11px] text-slate-400">{product.rating.toFixed(1)} ({product.reviewCount})</span>
-          </div>
-        )}
-
-        <div className="flex items-end justify-between gap-1">
-          <div>
-            {hasDiscount && <p className="text-xs text-slate-400 line-through">{product.originalPrice.toLocaleString("tr-TR")} TL</p>}
-            <p className="text-base font-bold text-slate-900">{product.price.toLocaleString("tr-TR")} <span className="text-sm font-semibold text-slate-500">TL</span></p>
-          </div>
-          {hasDiscount && saved >= 10 && (
-            <span className="rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-              {saved.toLocaleString("tr-TR")} TL tasarruf
-            </span>
-          )}
-        </div>
-
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-2.5 py-2">
-          <div className="min-w-0 pr-2">
-            <p className="text-[10px] font-bold text-emerald-600">Sepete özel</p>
-            <div className="flex items-center gap-2">
-              {hasDiscount && <span className="text-xs font-semibold text-slate-400 line-through">{product.originalPrice.toLocaleString("tr-TR")} TL</span>}
-              <span className="text-[28px] leading-none font-extrabold tracking-tight text-emerald-600">{product.price.toLocaleString("tr-TR")}</span>
-              <span className="text-sm font-bold text-emerald-700">TL</span>
-            </div>
-          </div>
-
-          <button
-            onClick={doAdd}
-            aria-label="Sepete ekle"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${added ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand-orange hover:text-brand-orange"}`}
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-          </button>
-        </div>
+      <p className="mb-0.5 text-[11px] text-[#9B9B98]">{product.brand} · {product.category}</p>
+      <p className="mb-1 text-[13px] font-medium text-[#1C1C1A] line-clamp-2 leading-snug">{product.name}</p>
+      <div className="flex items-center gap-2">
+        <span className="text-[13px] font-semibold text-[#1C1C1A]">{product.price.toLocaleString("tr-TR")} ₺</span>
+        {hasDiscount && <span className="text-[12px] text-[#9B9B98] line-through">{product.originalPrice.toLocaleString("tr-TR")} ₺</span>}
       </div>
     </Link>
   );
 }
 
-/* ─── Horizontal scroll shelf ──────────────────────────────── */
-function Shelf({ title, label, products, badge }: { title: string; label?: string; products: Product[]; badge?: "hot" | "new" | "sale" }) {
+/* ─── Yeni Gelenler Rafı ────────────────────────────────────────── */
+function YeniGelenlerRafi({ products }: { products: Product[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(true);
+
+  const check = () => {
+    if (!ref.current) return;
+    const { scrollLeft, scrollWidth, clientWidth } = ref.current;
+    setCanLeft(scrollLeft > 0);
+    setCanRight(scrollLeft + clientWidth < scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    check();
+    const el = ref.current;
+    el?.addEventListener("scroll", check);
+    return () => el?.removeEventListener("scroll", check);
+  }, [products]);
+
+  const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * 260, behavior: "smooth" });
 
   if (!products.length) return null;
+
   return (
-    <section>
-      <div className="mb-5 flex items-center justify-between">
-        <div className="flex items-baseline gap-3">
-          <h2 className="text-xl font-bold text-slate-900 md:text-2xl">{title}</h2>
-          {label && <span className="rounded-full bg-brand-orange/10 px-3 py-0.5 text-xs font-bold text-brand-orange">{label}</span>}
+    <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-serif text-[#1C1C1A] md:text-3xl">Yeni Gelenler</h2>
+          <p className="mt-1 text-[13px] text-[#9B9B98]">Raflarımıza yeni eklenen ürünleri keşfedin.</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => scroll(-1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:border-slate-400 transition-colors">
+          <button onClick={() => scroll(-1)} disabled={!canLeft} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E5E0] bg-white text-[#4A4A47] transition-colors hover:border-[#1C1C1A] disabled:opacity-30">
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
           </button>
-          <button onClick={() => scroll(1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:border-slate-400 transition-colors">
+          <button onClick={() => scroll(1)} disabled={!canRight} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E5E0] bg-white text-[#4A4A47] transition-colors hover:border-[#1C1C1A] disabled:opacity-30">
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
           </button>
         </div>
       </div>
-      <div ref={ref} className="flex gap-4 overflow-x-auto scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={ref} className="flex gap-5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {products.map((p) => (
-          <div key={p._id} className="w-52 shrink-0 md:w-56">
-            <ProductCard product={p} badge={badge} />
+          <div key={p._id} className="w-48 shrink-0 md:w-52">
+            <ProductCard product={p} />
           </div>
         ))}
       </div>
@@ -206,260 +151,181 @@ function Shelf({ title, label, products, badge }: { title: string; label?: strin
   );
 }
 
-/* ─── Skeleton ──────────────────────────────────────────────── */
-function SkeletonGrid() {
+/* ─── Kategori Görselleri ───────────────────────────────────────── */
+const KATEGORILER = [
+  { name: "Doğal Dokular", sub: "Sürdürülebilir Yaşam", img: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80" },
+  { name: "Sağlık & Wellness", sub: "Aromaterapi", img: "https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=400&q=80" },
+  { name: "Mutfak", sub: "Sofra Ürünleri", img: "https://images.unsplash.com/photo-1556909211-36987daf7b4d?w=400&q=80" },
+];
+
+function KategoriGrid() {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-      {Array.from({ length: 10 }).map((_, i) => (
-        <div key={i} className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
-          <div className="aspect-square animate-pulse bg-slate-100" />
-          <div className="space-y-2.5 p-4">
-            <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-slate-100" />
-            <div className="h-3.5 animate-pulse rounded-full bg-slate-100" />
-            <div className="h-3.5 w-2/3 animate-pulse rounded-full bg-slate-100" />
-            <div className="mt-3 h-5 w-1/2 animate-pulse rounded-full bg-slate-100" />
+    <section className="mx-auto max-w-7xl px-4 pb-12 md:px-8 md:pb-16">
+      <div className="mb-5 flex items-baseline justify-between">
+        <div>
+          <h2 className="text-2xl font-serif text-[#1C1C1A] md:text-3xl">Öne Çıkan Kategoriler</h2>
+          <p className="mt-1 text-[13px] text-[#9B9B98]">Bilinçli yaşam için özenle seçilmiş ürün grupları.</p>
+        </div>
+        <Link href="/shop" className="text-[13px] font-medium text-[#5B7B6A] hover:underline">Tümünü Gör →</Link>
+      </div>
+      <div className="grid grid-cols-3 grid-rows-2 gap-3 h-[360px] md:h-[400px]">
+        <div className="col-span-2 row-span-2 relative overflow-hidden rounded-xl group cursor-pointer">
+          <img src={KATEGORILER[0].img} alt={KATEGORILER[0].name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+          <div className="absolute bottom-4 left-4">
+            <p className="text-lg font-serif text-white font-semibold leading-tight">{KATEGORILER[0].name}</p>
+            <p className="text-[12px] text-white/80 mt-0.5">{KATEGORILER[0].sub}</p>
           </div>
         </div>
-      ))}
-    </div>
+        {KATEGORILER.slice(1).map((cat) => (
+          <div key={cat.name} className="relative overflow-hidden rounded-xl group cursor-pointer bg-[#F5F4F1]">
+            <img src={cat.img} alt={cat.name} className="h-full w-full object-cover opacity-85 transition-transform duration-700 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
+            <div className="absolute bottom-3 left-3">
+              <p className="text-sm font-medium text-white">{cat.name}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
-/* ─── Trust bar ─────────────────────────────────────────────── */
-const PERKS = [
-  { icon: "🚀", title: "Aynı Gün Kargo", desc: "14:00'a kadar siparişlerde" },
-  { icon: "🛡️", title: "Güvenli Ödeme", desc: "256-bit SSL koruması" },
-  { icon: "↩️", title: "30 Gün İade", desc: "Koşulsuz, ücretsiz" },
-  { icon: "🎧", title: "7/24 Destek", desc: "Her zaman yanınızdayız" },
-];
+/* ─── Footer ────────────────────────────────────────────────────── */
+function Footer() {
+  return (
+    <footer className="border-t border-[#E8E5E0] bg-[#FAFAF8]">
+      <div className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
+        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+          <div className="col-span-2 md:col-span-1">
+            <p className="mb-2 text-xl font-semibold text-[#1C1C1A]">bi<strong>Dünya</strong></p>
+            <p className="mb-4 text-[13px] leading-relaxed text-[#6B6B68]">
+              Özenle seçilmiş, bilinçli üretim ürünleri. Dünyanın en iyilerini kapınıza kadar getiriyoruz.
+            </p>
+            <div className="flex gap-3">
+              {["instagram", "pinterest", "facebook"].map((s) => (
+                <a key={s} href="#" className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E5E0] text-[#9B9B98] transition-colors hover:border-[#1C1C1A] hover:text-[#1C1C1A]">
+                  <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069z" />
+                  </svg>
+                </a>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h4 className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-[#1C1C1A]">Alışveriş</h4>
+            <ul className="space-y-2.5 text-[13px] text-[#6B6B68]">
+              {["Hakkımızda", "Kargo Politikası", "İade & Değişim"].map((l) => (
+                <li key={l}><a href="#" className="hover:text-[#1C1C1A] transition-colors">{l}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-[#1C1C1A]">İletişim</h4>
+            <ul className="space-y-2.5 text-[13px] text-[#6B6B68]">
+              {["Bize Ulaşın", "Sürdürülebilirlik Raporu", "Toptan Satış"].map((l) => (
+                <li key={l}><a href="#" className="hover:text-[#1C1C1A] transition-colors">{l}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-[#1C1C1A]">Bülten</h4>
+            <p className="mb-3 text-[13px] text-[#6B6B68] leading-relaxed">Kampanyalar ve yeni ürünlerden ilk siz haberdar olun.</p>
+            <div className="flex gap-2">
+              <input type="email" placeholder="E-posta adresiniz" className="flex-1 rounded-lg border border-[#E8E5E0] bg-white px-3 py-2 text-[13px] outline-none placeholder:text-[#9B9B98] focus:border-[#5B7B6A] transition-colors min-w-0" />
+              <button className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#5B7B6A] text-white hover:bg-[#4A6857] transition-colors">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="mt-10 border-t border-[#E8E5E0] pt-6 text-center text-[12px] text-[#9B9B98]">
+          © 2024 biDünya. Tüm hakları saklıdır.
+        </div>
+      </div>
+    </footer>
+  );
+}
 
-/* ─── Stats ─────────────────────────────────────────────────── */
-const STATS = [
-  { value: "500K+", label: "Mutlu müşteri" },
-  { value: "50K+", label: "Ürün çeşidi" },
-  { value: "4.8★", label: "Ortalama puan" },
-  { value: "1 gün", label: "Ortalama teslimat" },
-];
-
-/* ═══════════════════════════════════════════════════════════════
-   PAGE
-═══════════════════════════════════════════════════════════════ */
+/* ─── Ana Sayfa ─────────────────────────────────────────────────── */
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeCategory, setActiveCategory] = useState("Tümü");
-  const filterRef = useRef<HTMLElement>(null);
   const token = useAuthStore((s) => s.token);
   const fetchFavorites = useFavoriteStore((s) => s.fetchFavorites);
 
   useEffect(() => {
-    apiClient
-      .get("/products?limit=100")
+    apiClient.get("/products?limit=80")
       .then((res) => setProducts(normalizeProducts(res?.data?.data?.products || [])))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    if (token) {
-      fetchFavorites(token);
-    }
-  }, [token, fetchFavorites]);
+  useEffect(() => { if (token) fetchFavorites(token); }, [token, fetchFavorites]);
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(products.map((p) => p.category).filter(Boolean)));
-    return ["Tümü", ...unique.slice(0, 14)];
-  }, [products]);
-
-  const filtered = useMemo(
-    () => activeCategory === "Tümü" ? products : products.filter((p) => p.category === activeCategory),
-    [products, activeCategory]
-  );
-
-  const deals = useMemo(
-    () => [...products].filter((p) => p.originalPrice > p.price).sort((a, b) => (b.originalPrice - b.price) - (a.originalPrice - a.price)).slice(0, 16),
-    [products]
-  );
-
-  const topRated = useMemo(
-    () => [...products].sort((a, b) => b.rating - a.rating).slice(0, 16),
-    [products]
-  );
-
-  const newArrivals = useMemo(() => [...products].reverse().slice(0, 16), [products]);
-
-  const scrollToProducts = () => filterRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const yeniGelenler = useMemo(() => [...products].reverse().slice(0, 20), [products]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#FAFAF8]">
 
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-white border-b border-slate-100">
-        <div className="mx-auto max-w-7xl px-4 py-16 md:px-8 md:py-20">
-          <div className="grid gap-12 md:grid-cols-[1fr_auto] md:items-center">
-
-            {/* Left */}
-            <div className="max-w-xl">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-orange/20 bg-brand-orange/5 px-3 py-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-orange animate-pulse" />
-                <span className="text-xs font-semibold text-brand-orange">Yeni Sezon Ürünleri Geldi</span>
-              </div>
-
-              <h1 className="mb-5 text-4xl font-bold leading-[1.1] tracking-tight text-slate-900 md:text-5xl lg:text-6xl">
-                Alışverişin<br />
-                <span className="text-brand-orange">en akıllı</span><br />
-                adresi.
-              </h1>
-
-              <p className="mb-8 text-base leading-relaxed text-slate-500">
-                Binlerce marka, milyonlarca ürün. Güvenli ödeme, hızlı teslimat, kolay iade.
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <button onClick={scrollToProducts} className="rounded-xl bg-slate-900 px-8 py-3.5 text-sm font-semibold text-white transition-all hover:bg-brand-orange hover:scale-[1.02] active:scale-100">
-                  Keşfet →
-                </button>
-                <Link href="/cart" className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                  Sepetim
-                </Link>
-              </div>
-
-              {/* Stats */}
-              <div className="mt-10 grid grid-cols-4 gap-4 border-t border-slate-100 pt-8">
-                {STATS.map((s) => (
-                  <div key={s.label}>
-                    <p className="text-xl font-bold text-slate-900 md:text-2xl">{s.value}</p>
-                    <p className="text-xs text-slate-400">{s.label}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right — top 3 featured cards mini-preview */}
-            {!loading && products.slice(0, 3).length > 0 && (
-              <div className="hidden md:flex md:flex-col md:gap-3 md:w-72">
-                {products.slice(0, 3).map((p, i) => (
-                  <Link key={p._id} href={`/product/${p._id}`} className={`flex items-center gap-3 rounded-2xl border bg-white p-3 transition-shadow hover:shadow-md ${i === 0 ? "border-brand-orange/30 shadow-sm" : "border-slate-100"}`}>
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-50">
-                      {p.imageUrl && <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-slate-800">{p.name}</p>
-                      <p className="text-sm font-bold text-slate-900">{p.price.toLocaleString("tr-TR")} TL</p>
-                    </div>
-                    {i === 0 && <span className="shrink-0 rounded-full bg-brand-orange/10 px-2 py-0.5 text-[10px] font-bold text-brand-orange">#1</span>}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Trust bar ────────────────────────────────────────── */}
-      <section className="border-b border-slate-100 bg-white">
-        <div className="mx-auto max-w-7xl px-4 md:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4">
-            {PERKS.map((perk, i) => (
-              <div key={perk.title} className={`flex items-center gap-3.5 py-4 px-5 ${i < 3 ? "border-r border-slate-100" : ""} ${i >= 2 ? "border-t border-slate-100 md:border-t-0" : ""}`}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-lg">{perk.icon}</span>
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">{perk.title}</p>
-                  <p className="text-xs text-slate-400">{perk.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Content ──────────────────────────────────────────── */}
-      <div className="mx-auto max-w-7xl px-4 pb-24 md:px-8">
-
-        {/* Flash deals */}
-        {!loading && deals.length > 0 && (
-          <div className="mt-12 md:mt-16">
-            <Shelf title="Fırsat Ürünleri" label="Sınırlı stok" products={deals} badge="sale" />
-          </div>
-        )}
-
-        {/* Top rated */}
-        {!loading && topRated.length > 0 && (
-          <div className="mt-12 border-t border-slate-100 pt-12 md:mt-16 md:pt-16">
-            <Shelf title="En Çok Beğenilenler" label="Müşteri favorisi" products={topRated} badge="hot" />
-          </div>
-        )}
-
-        {/* New arrivals */}
-        {!loading && newArrivals.length > 0 && (
-          <div className="mt-12 border-t border-slate-100 pt-12 md:mt-16 md:pt-16">
-            <Shelf title="Yeni Gelenler" label="Bu hafta eklendi" products={newArrivals} badge="new" />
-          </div>
-        )}
-
-        {/* ── All products ─────────────────────────────────── */}
-        <section ref={filterRef} id="products" className="mt-12 border-t border-slate-100 pt-12 md:mt-16 md:pt-16">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900 md:text-2xl">Tüm Ürünler</h2>
-              <p className="mt-1 text-sm text-slate-400">
-                {loading ? "Yükleniyor..." : `${filtered.length} ürün`}
-              </p>
-            </div>
-          </div>
-
-          {/* Sticky category filter */}
-          <div className="sticky top-16 z-30 mb-6 -mx-4 bg-slate-50 px-4 py-3 md:-mx-8 md:px-8">
-            <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
-                    activeCategory === cat
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
-                  }`}
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="relative h-[480px] md:h-[560px] lg:h-[620px]">
+          <img
+            src="https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1600&q=85"
+            alt="Her Köşede Huzur"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/30 to-transparent" />
+          <div className="absolute inset-0 flex items-center">
+            <div className="mx-auto w-full max-w-7xl px-4 md:px-8">
+              <div className="max-w-lg">
+                <motion.h1
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7 }}
+                  className="mb-4 font-serif text-4xl font-semibold leading-tight text-white md:text-5xl lg:text-[52px]"
                 >
-                  {cat}
-                </button>
-              ))}
+                  Her Köşede Huzuru Keşfedin
+                </motion.h1>
+                <motion.p
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.15 }}
+                  className="mb-7 text-[14px] leading-relaxed text-white/80 md:text-[15px]"
+                >
+                  Sürdürülebilir el işçiliği ile sade minimalist tasarımın buluştuğu koleksiyonumuzu keşfedin. Özenle seçilmiş ürünler, kaliteli yaşam için.
+                </motion.p>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.3 }}
+                  className="flex flex-wrap gap-3"
+                >
+                  <Link href="/shop" className="rounded-full border border-white px-6 py-2.5 text-[13px] font-medium text-white transition-all hover:bg-white hover:text-[#1C1C1A]">
+                    Koleksiyonu Keşfet
+                  </Link>
+                  <button className="flex items-center gap-2 px-6 py-2.5 text-[13px] font-medium text-white/90 transition-colors hover:text-white">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-white/10">
+                      <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                    </span>
+                    Hikayemizi İzle
+                  </button>
+                </motion.div>
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {loading ? (
-            <SkeletonGrid />
-          ) : filtered.length === 0 ? (
-            <div className="py-24 text-center">
-              <p className="mb-2 text-3xl">🔍</p>
-              <p className="font-medium text-slate-400">Bu kategoride ürün bulunamadı.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {filtered.map((p, i) => (
-                <ProductCard
-                  key={p._id}
-                  product={p}
-                  badge={i < 3 ? "hot" : p.originalPrice > p.price ? "sale" : undefined}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+      {/* Kategoriler */}
+      <KategoriGrid />
 
-      {/* ── Back to top ───────────────────────────────────────── */}
-      <button
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition-all hover:bg-brand-orange hover:scale-110 active:scale-100"
-        aria-label="Başa dön"
-      >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
-        </svg>
-      </button>
+      {/* Yeni Gelenler */}
+      {!loading && yeniGelenler.length > 0 && <YeniGelenlerRafi products={yeniGelenler} />}
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }
-

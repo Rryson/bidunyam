@@ -1,30 +1,30 @@
-import { Inter } from "next/font/google";
+import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/organisms/Navbar";
 
-const inter = Inter({ 
-  subsets: ["latin"], 
+const inter = Inter({
+  subsets: ["latin"],
   variable: "--font-inter",
-  weight: ['400', '500', '600', '700', '900'] 
+  weight: ["400", "500", "600", "700"],
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-playfair",
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata = {
-  title: "Bidunyam | Türkiye'nin Yeni Pazarı",
-  description: "Kaliteli ürünler, uygun fiyatlar. Türkiye'nin en hızlı teslim ağı ile hizmetinizdeyiz.",
+  title: "biDünya | Kaliteli Ürünler, Bilinçli Alışveriş",
+  description: "Sürdürülebilir, el yapımı ve özenle seçilmiş binlerce ürün. Güvenli ödeme, hızlı kargo, kolay iade garantisi ile alışveriş yapın.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" className={inter.variable}>
-      <body className="bg-slate-50 min-h-screen text-slate-900 font-sans antialiased selection:bg-brand-orange selection:text-white">
+    <html lang="tr" className={`${inter.variable} ${playfair.variable}`}>
+      <body className="bg-warm-white min-h-screen text-text-primary font-sans antialiased">
         <Navbar />
-        <main className="min-h-[calc(100-80px)]">
-          {children}
-        </main>
+        <main>{children}</main>
       </body>
     </html>
   );

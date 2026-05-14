@@ -82,3 +82,7 @@ Tüm servisler `trendyol-net` adındaki izole bir ağda çalışır.
 ---
 
 > **Motto:** "Kod bir heykeldir. Her servisin bir amacı, her isteğin bir yolu olmalı."
+
+
+
+***eğer backend kısmında değişiklik yapar ise docker a build alsın 

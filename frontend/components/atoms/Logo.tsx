@@ -1,12 +1,10 @@
 "use client";
-
-import React from 'react';
+import React from "react";
 
 export const Logo: React.FC<{ className?: string }> = ({ className = "" }) => {
   return (
-    <div className={`flex flex-col leading-none ${className}`}>
-      <span className="text-[#ff6000] font-black text-2xl md:text-3xl tracking-tight">bidunyam</span>
-      <span className="text-[9px] md:text-[10px] font-bold text-[#ff6000] tracking-wide">Premium'u kesfet</span>
-    </div>
+    <span className={`font-sans text-xl font-semibold tracking-tight text-[#1C1C1A] ${className}`}>
+      bi<span className="font-bold">Dünya</span>
+    </span>
   );
 };
